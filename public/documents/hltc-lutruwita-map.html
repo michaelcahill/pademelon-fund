@@ -1,0 +1,2427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthy Landscapes, Thriving Communities — Lutruwita/Tasmania (IP-01 to IP-38)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            eucalyptus: {
+              950: '#0F291E',
+              900: '#1B4332',
+              800: '#24553F',
+              700: '#2D6A4F',
+              600: '#40916C',
+              100: '#E6F2EC',
+              50: '#F3F9F6',
+            },
+            parchment: {
+              50: '#FAF9F6',
+              100: '#F3F0E8',
+              200: '#E6E0D2',
+              300: '#D4CCB9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <style>
+    /* Custom subtle scrollbars and Leaflet marker enhancements */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F0E8;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C7BEA9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9E947E;
+    }
+
+    .leaflet-container {
+      font-family: 'Inter', sans-serif !important;
+      background-color: #E8EFEA;
+    }
+
+    /* Custom IP Pin Badge */
+    .ip-marker-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 41, 30, 0.28);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, z-index 0s;
+      cursor: pointer;
+    }
+
+    .ip-marker-pin:hover,
+    .ip-marker-pin.is-highlighted {
+      transform: scale(1.24);
+      box-shadow: 0 0 0 5px rgba(27, 67, 50, 0.25), 0 8px 18px rgba(15, 41, 30, 0.4);
+      z-index: 1000 !important;
+    }
+
+    .ip-marker-pin.is-selected {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.35), 0 8px 20px rgba(15, 41, 30, 0.45);
+      border-color: #FEF3C7;
+      z-index: 1001 !important;
+    }
+
+    .ip-marker-sub {
+      border-style: dashed;
+      opacity: 0.92;
+    }
+
+    .ip-marker-statewide {
+      border-radius: 10px;
+      border-width: 2px;
+      font-size: 10.5px;
+      box-shadow: 0 3px 10px rgba(15, 41, 30, 0.24);
+    }
+
+    /* Clean Leaflet Tooltip */
+    .leaflet-tooltip.lutruwita-tooltip {
+      background: #1B4332;
+      color: #FAF9F6;
+      border: 1px solid #2D6A4F;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      box-shadow: 0 8px 20px rgba(15, 41, 30, 0.22);
+    }
+    .leaflet-tooltip-top:before {
+      border-top-color: #1B4332;
+    }
+
+    /* No horizontal overflow */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* Applied to the state-wide drawer panel when the user closes it.
+       Id + class specificity guarantees this beats the `.grid` layout utility on the panel. */
+    #statewide-drawer-body.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-parchment-50 text-stone-800 antialiased selection:bg-eucalyptus-700 selection:text-white">
+
+  <!-- App Container -->
+  <div class="flex flex-col h-screen w-full overflow-hidden">
+
+    <!-- Top Header Bar -->
+    <header class="bg-eucalyptus-900 text-parchment-50 border-b border-eucalyptus-800 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 shrink-0 z-30 shadow-sm">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Custom Ecological / Island Emblem SVG -->
+        <div class="w-10 h-10 rounded-xl bg-eucalyptus-700/80 border border-eucalyptus-600/60 flex items-center justify-center shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-emerald-200" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M7 7.5C11.5 9.2 20.5 9.2 25 7.5C24.2 14.5 21.5 22.5 16 26.5C10.5 22.5 7.8 14.5 7 7.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M16 11V22M16 15L12.5 12.5M16 18L19.5 15.5" stroke="#A7F3D0" stroke-width="1.75" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] uppercase tracking-widest font-semibold text-emerald-300">Phase 1 Scoping &amp; Audit</span>
+            <span class="hidden sm:inline text-eucalyptus-600">•</span>
+            <span class="hidden sm:inline text-xs text-parchment-200">38 Ideas &amp; Pilots (IP-01 – IP-38)</span>
+          </div>
+          <h1 class="font-display font-bold text-base sm:text-lg md:text-xl tracking-tight text-white truncate">
+            Healthy Landscapes, Thriving Communities <span class="text-emerald-200 font-semibold">lutruwita / Tasmania</span>
+          </h1>
+        </div>
+      </div>
+
+      <!-- Live Readiness Summary Counters -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-1.5 bg-eucalyptus-950/60 border border-eucalyptus-700/70 rounded-xl px-3 py-1.5 text-xs">
+          <span class="font-semibold text-parchment-200">Showing:</span>
+          <span id="counter-total" class="font-display font-extrabold text-white text-sm">38</span>
+          <span class="text-parchment-300">/ 38</span>
+        </div>
+        <div class="hidden md:flex items-center gap-2 bg-eucalyptus-950/50 border border-eucalyptus-800 rounded-xl px-3 py-1.5 text-xs">
+          <span class="inline-flex items-center gap-1 text-emerald-300 font-medium" title="Ready initiatives">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Ready: <strong id="counter-ready" class="text-white">10</strong>
+          </span>
+          <span class="text-eucalyptus-700">|</span>
+          <span class="inline-flex items-center gap-1 text-amber-300 font-medium" title="Emerging or Underway initiatives">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Emerging/Underway: <strong id="counter-emerging" class="text-white">9</strong>
+          </span>
+          <span class="text-eucalyptus-700">|</span>
+          <span class="inline-flex items-center gap-1 text-sky-300 font-medium" title="Early stage ideas & pilots">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Early: <strong id="counter-early" class="text-white">19</strong>
+          </span>
+        </div>
+        <!-- Sidebar Directory Toggle (desktop only — the sidebar is collapsed by default) -->
+        <button id="toggle-sidebar-btn" type="button" aria-expanded="false" aria-controls="sidebar-panel" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-eucalyptus-950/60 hover:bg-eucalyptus-800 border border-eucalyptus-700/70 text-xs font-semibold text-parchment-200 transition">
+          <!-- Chevron points left while collapsed, rotates (rotate-180) to point right when the directory opens -->
+          <svg id="sidebar-toggle-icon" class="w-3.5 h-3.5 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span id="sidebar-toggle-label">Show Directory</span>
+        </button>
+        <!-- Mobile view switcher -->
+        <div class="flex lg:hidden bg-eucalyptus-950/80 p-1 rounded-xl border border-eucalyptus-700">
+          <button id="mobile-tab-map" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-eucalyptus-700 text-white">Map</button>
+          <button id="mobile-tab-list" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-parchment-200 hover:text-white">List</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden relative">
+
+      <!-- MAP PANEL (left on desktop): Interactive OpenStreetMap View & Persistent Map Filters -->
+      <main id="map-panel" class="block flex-1 relative h-full min-h-0 bg-parchment-100">
+
+        <!-- PERSISTENT IN-MAP CONTROL STACK (Region Toolbar + Always-Visible Map Filter Bar) -->
+        <div class="absolute top-3 left-3 right-3 sm:right-14 z-[500] pointer-events-none flex flex-col gap-2 max-w-4xl">
+
+          <!-- Row 1: Region Quick-Zoom Toolbar -->
+          <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-parchment-300 rounded-2xl p-1.5 shadow-lg max-w-full overflow-x-auto">
+            <div class="flex items-center gap-1 whitespace-nowrap" id="region-toolbar">
+              <button type="button" data-region="all" class="region-btn active px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-eucalyptus-900 text-white shadow-sm transition">
+                All lutruwita / Tasmania
+              </button>
+              <button type="button" data-region="furneaux" class="region-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-parchment-100 transition">
+                tayaritja / Furneaux &amp; NE
+              </button>
+              <button type="button" data-region="northwest" class="region-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-parchment-100 transition">
+                King Island &amp; Cradle Coast
+              </button>
+              <button type="button" data-region="midlands" class="region-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-parchment-100 transition">
+                kooparoona niara &amp; Midlands
+              </button>
+              <button type="button" data-region="eastcoast" class="region-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-parchment-100 transition">
+                East Coast Corridor
+              </button>
+              <button type="button" data-region="southeast" class="region-btn px-2.5 py-1.5 rounded-xl text-xs font-semibold text-stone-700 hover:bg-parchment-100 transition">
+                kunanyi, Derwent &amp; Bruny
+              </button>
+            </div>
+          </div>
+
+          <!-- Row 2: Persistent In-Map Filter Control Bar -->
+          <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-parchment-300 rounded-2xl p-2.5 shadow-lg space-y-2">
+            <!-- Primary Compact Filter Row (Always Visible on Mobile & Desktop) -->
+            <div class="flex flex-wrap items-center gap-2">
+              <!-- Map Search Box -->
+              <div class="relative flex-1 min-w-[175px] sm:min-w-[210px]">
+                <svg class="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+                <input
+                  id="map-search-input"
+                  type="text"
+                  placeholder="Filter map by IP, keyword, org..."
+                  class="w-full pl-8 pr-7 py-1.5 bg-parchment-50 border border-parchment-300 rounded-xl text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-eucalyptus-700 focus:border-eucalyptus-700 transition"
+                />
+                <button id="map-clear-search-btn" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-stone-400 hover:text-stone-700 px-1 rounded">
+                  ✕
+                </button>
+              </div>
+
+              <!-- Scope Segmented Control -->
+              <div class="flex items-center gap-0.5 p-0.5 bg-parchment-100 rounded-xl border border-parchment-200 shrink-0">
+                <button type="button" data-scope="all" class="scope-btn active px-2 py-1 rounded-lg text-[11px] font-semibold transition bg-eucalyptus-900 text-white shadow-2xs">
+                  All (38)
+                </button>
+                <button type="button" data-scope="mapped" class="scope-btn px-2 py-1 rounded-lg text-[11px] font-semibold transition text-stone-600 hover:text-stone-900">
+                  Mapped
+                </button>
+                <button type="button" data-scope="statewide" class="scope-btn px-2 py-1 rounded-lg text-[11px] font-semibold transition text-stone-600 hover:text-stone-900">
+                  State-wide
+                </button>
+              </div>
+
+              <!-- Readiness Filter Pills -->
+              <div class="flex items-center gap-1 overflow-x-auto shrink-0">
+                <button type="button" data-readiness="all" class="readiness-btn active px-2 py-1 rounded-lg text-[11px] font-semibold bg-stone-800 text-white transition">
+                  All Status
+                </button>
+                <button type="button" data-readiness="Ready" class="readiness-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span> Ready
+                </button>
+                <button type="button" data-readiness="Emerging / Underway" class="readiness-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Emerging
+                </button>
+                <button type="button" data-readiness="Early" class="readiness-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 transition flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-sky-600"></span> Early
+                </button>
+              </div>
+
+              <!-- Reset & Collapse/Expand Themes Toggle -->
+              <div class="flex items-center gap-1.5 ml-auto shrink-0">
+                <button id="reset-filters-btn" type="button" class="hidden px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-[11px] font-semibold transition">
+                  Reset
+                </button>
+                <button id="toggle-map-themes-btn" type="button" aria-expanded="true" class="px-2.5 py-1 rounded-lg bg-parchment-100 hover:bg-parchment-200 border border-parchment-300 text-stone-700 text-[11px] font-semibold flex items-center gap-1 transition">
+                  <span>Themes</span>
+                  <svg id="map-themes-chevron" class="w-3 h-3 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Strategic Themes Pill Row (Visible by default, collapsible on small screens) -->
+            <div id="map-theme-row" class="pt-1.5 border-t border-parchment-200/80 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-stone-400 shrink-0">Theme:</span>
+              <button type="button" data-theme="all" class="theme-btn active px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-eucalyptus-800 text-white shrink-0 transition">
+                All Themes
+              </button>
+              <button type="button" data-theme="First Nations-Led Stewardship" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-700 hover:bg-parchment-200 border border-parchment-200 shrink-0 transition">
+                First Nations-Led Stewardship
+              </button>
+              <button type="button" data-theme="Collaborative Working Models" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-700 hover:bg-parchment-200 border border-parchment-200 shrink-0 transition">
+                Collaborative Working Models
+              </button>
+              <button type="button" data-theme="Transitions toward Regenerative Economies" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-700 hover:bg-parchment-200 border border-parchment-200 shrink-0 transition">
+                Regenerative Economies
+              </button>
+              <button type="button" data-theme="Community Education & Capacity" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-700 hover:bg-parchment-200 border border-parchment-200 shrink-0 transition">
+                Community Education &amp; Capacity
+              </button>
+              <button type="button" data-theme="Sustainable Work Opportunities" class="theme-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-700 hover:bg-parchment-200 border border-parchment-200 shrink-0 transition">
+                Sustainable Work Opportunities
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Leaflet Map Canvas (100% Key-Free OpenStreetMap) -->
+        <div id="tasmania-map" class="w-full h-full z-10"></div>
+
+        <!-- State-Wide & Statewide Initiatives Floating Drawer / Pill Bar (Bottom Left - Open by Default) -->
+        <div class="absolute bottom-4 left-4 z-[500] w-[calc(100%-2rem)] sm:w-[390px] md:w-[430px]">
+          <div class="bg-white/95 backdrop-blur-md border border-parchment-300 rounded-2xl shadow-xl overflow-hidden">
+            <button id="toggle-statewide-drawer" type="button" aria-expanded="true" class="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 bg-eucalyptus-50/95 hover:bg-eucalyptus-100/90 transition text-left">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-eucalyptus-700 ring-4 ring-eucalyptus-700/15 shrink-0"></span>
+                <span class="font-display font-bold text-xs sm:text-sm text-eucalyptus-950 truncate">State-Wide Initiatives</span>
+                <span id="statewide-pill-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-eucalyptus-900 text-white shrink-0">25</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="statewide-drawer-label" class="text-[10px] font-semibold text-eucalyptus-800 uppercase tracking-wider">Hide</span>
+                <!-- Open by default, so the chevron starts rotated (points down); JS drops rotate-180 when closed -->
+                <svg id="statewide-chevron" class="w-4 h-4 text-eucalyptus-800 transition-transform duration-200 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                </svg>
+              </div>
+            </button>
+            <!-- Open by default; JS toggles the `hidden` class (never the hidden attribute, which `.grid` would override) -->
+            <div id="statewide-drawer-body" class="max-h-44 sm:max-h-52 overflow-y-auto p-2 border-t border-parchment-200 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-white" aria-hidden="false">
+              <!-- Populated dynamically with statewide IP cards/badges -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Cartographic Map Legend & Statewide Pin Toggle (Bottom Right) -->
+        <div class="hidden sm:block absolute bottom-4 right-4 z-[500] bg-white/95 backdrop-blur-md border border-parchment-300 rounded-2xl p-3.5 shadow-lg text-xs max-w-[255px]">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-display font-bold text-stone-800 text-xs uppercase tracking-wider">Map Legend</h3>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 border-2 border-white shadow-sm shrink-0"></span>
+              <span class="text-stone-700 font-medium">Ready (Pilot / Project)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-amber-500 border-2 border-white shadow-sm shrink-0"></span>
+              <span class="text-stone-700 font-medium">Emerging / Underway</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-full bg-sky-600 border-2 border-white shadow-sm shrink-0"></span>
+              <span class="text-stone-700 font-medium">Early Stage Idea / Pilot</span>
+            </div>
+            <div class="pt-1.5 mt-1.5 border-t border-parchment-200 space-y-1.5 text-[11px] text-stone-600">
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-3 rounded-[4px] bg-eucalyptus-700 border border-white shadow-2xs shrink-0"></span>
+                <span>State-Wide Callout Pin (Tasman Sea)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-2.5 rounded-sm bg-eucalyptus-700/20 border border-eucalyptus-700 shrink-0"></span>
+                <span>Landscape / Multi-Site Bounding Polygon</span>
+              </div>
+            </div>
+            <!-- Interactive Toggle for State-Wide Callout Pins on Map -->
+            <div class="pt-2 mt-2 border-t border-parchment-200">
+              <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                <span class="text-[11px] font-semibold text-eucalyptus-950">State-Wide Pins on Map</span>
+                <input id="toggle-statewide-pins-checkbox" type="checkbox" class="sr-only peer" />
+                <span class="relative w-9 h-5 bg-stone-300 rounded-full peer-checked:bg-eucalyptus-700 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+      <!-- RIGHT SIDEBAR: Directory List, placed after <main> so DOM/focus order matches the visual
+           right-hand dock (collapsed by default on desktop AND mobile).
+           JS owns the hidden/flex swap via syncSidebar() — no `lg:flex` here, because that responsive
+           variant would beat the plain `hidden` class added when collapsing. -->
+      <aside id="sidebar-panel" class="hidden w-full lg:w-[420px] xl:w-[450px] bg-parchment-50 border-l border-parchment-200 flex-col h-full shrink-0 z-20">
+
+        <!-- Sidebar Directory Header & Quick Search -->
+        <div class="p-3.5 sm:p-4 bg-white border-b border-parchment-200 space-y-2.5 shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-bold text-sm text-eucalyptus-950">Initiative Directory (IP-01 – IP-38)</h2>
+              <p class="text-[11px] text-stone-500">Synchronized with map filters &amp; pins</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="sidebar-count-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-eucalyptus-100 text-eucalyptus-900">
+                38 items
+              </span>
+              <!-- Collapse control (desktop only; below lg the Map/List tabs own visibility) -->
+              <button id="collapse-sidebar-btn" type="button" aria-controls="sidebar-panel" aria-label="Collapse directory" title="Collapse directory" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-parchment-300 bg-parchment-50 hover:bg-parchment-100 text-stone-500 hover:text-eucalyptus-900 transition">
+                <!-- double chevron pointing right: collapse the panel toward the right edge -->
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17l5-5-5-5M6 17l5-5-5-5" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Synchronized Search Input -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <input
+              id="sidebar-search-input"
+              type="text"
+              placeholder="Search IP-11, Palawa, TLC, UTAS, takayna, forestry..."
+              class="w-full pl-10 pr-9 py-2 bg-parchment-50 border border-parchment-300 rounded-xl text-xs sm:text-sm text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-eucalyptus-700 focus:border-eucalyptus-700 transition"
+            />
+            <button id="sidebar-clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-400 hover:text-stone-700 px-1.5 py-0.5 rounded-md">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Initiative List Scroll Container -->
+        <div id="initiative-list" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </aside>
+
+      <!-- SLIDE-OVER DETAIL INSPECTOR DRAWER -->
+      <div id="detail-backdrop" class="hidden fixed inset-0 bg-stone-950/40 backdrop-blur-[2px] z-[600] transition-opacity"></div>
+      <section
+        id="detail-drawer"
+        aria-label="Initiative Details"
+        class="fixed top-0 right-0 h-full w-full sm:w-[490px] md:w-[540px] bg-parchment-50 border-l border-parchment-300 shadow-2xl z-[700] transform translate-x-full transition-transform duration-300 ease-out flex flex-col"
+      >
+        <!-- Detail Drawer Header -->
+        <div class="bg-eucalyptus-900 text-white px-5 py-4 flex items-start justify-between gap-4 shrink-0">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap mb-1.5">
+              <span id="detail-code" class="px-2.5 py-0.5 rounded-lg bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 font-display font-extrabold text-xs tracking-wide">IP-01</span>
+              <span id="detail-readiness-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-500 text-white">Early</span>
+              <span id="detail-scope-badge" class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-eucalyptus-800 text-parchment-100 border border-eucalyptus-700">State-wide</span>
+            </div>
+            <h2 id="detail-title" class="font-display font-bold text-lg sm:text-xl leading-snug text-white">
+              Initiative Title
+            </h2>
+          </div>
+          <button id="close-detail-btn" type="button" aria-label="Close detail view" class="p-2 rounded-xl bg-eucalyptus-800 hover:bg-eucalyptus-700 text-parchment-100 hover:text-white transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Detail Drawer Body -->
+        <div id="detail-content" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Detail Drawer Footer Navigation -->
+        <div class="px-5 py-3.5 bg-white border-t border-parchment-200 flex items-center justify-between gap-2 shrink-0">
+          <button id="prev-ip-btn" type="button" class="px-3.5 py-2 rounded-xl border border-parchment-300 bg-parchment-50 hover:bg-parchment-100 text-xs font-semibold text-stone-700 flex items-center gap-1.5 transition">
+            <span>←</span> Previous
+          </button>
+          <button id="zoom-to-ip-btn" type="button" class="hidden px-3.5 py-2 rounded-xl bg-eucalyptus-800 hover:bg-eucalyptus-900 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Locate on Map
+          </button>
+          <button id="next-ip-btn" type="button" class="px-3.5 py-2 rounded-xl border border-parchment-300 bg-parchment-50 hover:bg-parchment-100 text-xs font-semibold text-stone-700 flex items-center gap-1.5 transition">
+            Next <span>→</span>
+          </button>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Complete structured dataset of all 38 Ideas and Pilots (IP-01 to IP-38)
+     * from Phase 1 Scoping and Audit of the Healthy Landscapes, Thriving Communities
+     * Lutruwita/Tasmania Initiative.
+     */
+    const INITIATIVES = [
+      {
+        id: "IP-01",
+        num: 1,
+        title: "A whole-of-cultural-landscape approach for lutruwita/Tasmania",
+        category: "Foundational & Cultural Landscape Approaches",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models"
+        ],
+        what: "Develop and embed a whole-of-cultural-landscape approach across lutruwita/Tasmania that honours Palawa custodianship, integrates cultural and ecological values, and bridges land, sea, and freshwater management across tenures.",
+        who: "Palawa community leaders and organisations (including Tasmanian Aboriginal Centre, Aboriginal Land Council of Tasmania, truwana rangers), conservation NGOs, NRM bodies, and philanthropic partners.",
+        nextSteps: "Hold foundational dialogues led by Palawa representatives to articulate principles, governance protocols, and practical pathways for embedding cultural landscape thinking into conservation initiatives."
+      },
+      {
+        id: "IP-02",
+        num: 2,
+        title: "Cultivating Palawa leaders",
+        category: "First Nations-Led Stewardship & Leadership",
+        type: "Established project",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Community Education & Capacity"
+        ],
+        what: "Support and expand existing pathways that cultivate emerging and established Palawa leaders in caring for Country, governance, cultural authority, and environmental stewardship across the state.",
+        who: "Palawa youth and community leaders, Aboriginal organisations, ranger programs, and supportive philanthropic and educational partners.",
+        nextSteps: "Resource mentorship, peer-learning exchanges, and leadership fellowships tailored to Palawa priorities and self-determined governance."
+      },
+      {
+        id: "IP-03",
+        num: 3,
+        title: "Invest in trust: a First Nations–environment movement trust-building program",
+        category: "First Nations-Led Stewardship & Collaborative Models",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "A dedicated, long-term program to build deep relational trust, truth-telling, cultural competency, and equitable partnership practices between the Tasmanian environment movement and First Nations communities.",
+        who: "Palawa elders and community representatives, environmental NGOs (e.g., Tasmanian Land Conservancy, Wilderness Society, Bush Heritage Australia, Environment Tasmania), and skilled facilitators.",
+        nextSteps: "Co-design a structured multi-year trust-building and truth-telling curriculum with dedicated funding so First Nations participants are properly resourced for their time and cultural leadership."
+      },
+      {
+        id: "IP-04",
+        num: 4,
+        title: "A community seed nursery: a palawa-shaped social enterprise",
+        category: "First Nations-Led Stewardship & Regenerative Economies",
+        type: "Pilot",
+        scopeCategory: "statewide",
+        where: "To be determined, as part of the design",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Sustainable Work Opportunities",
+          "Transitions toward Regenerative Economies",
+          "Community Education & Capacity"
+        ],
+        what: "Establish a Palawa-shaped social enterprise native seed and plant nursery supplying provenance-appropriate native flora for ecological restoration, cultural plantings, and landcare while creating meaningful employment and training.",
+        who: "Palawa entrepreneurs, Aboriginal community organisations, NRM groups, Landcare Tasmania, restoration practitioners, and social enterprise incubators.",
+        nextSteps: "Undertake a feasibility and co-design study with Palawa partners to determine governance, site selection, seed-collection protocols, and initial market demand."
+      },
+      {
+        id: "IP-05",
+        num: 5,
+        title: "An island-wide visioning process for lutruwita/Tasmania",
+        category: "Shared Vision, Narrative & Public Engagement",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "First Nations-Led Stewardship"
+        ],
+        what: "Facilitate an inclusive, participatory state-wide visioning process that invites Tasmanians from all walks of life to imagine a thriving, regenerative future for lutruwita/Tasmania over the coming decades.",
+        who: "Palawa leaders, community groups, regional councils, youth networks, arts and cultural organisations, business leaders, and conservation NGOs.",
+        nextSteps: "Scope participatory deliberative methods and build a cross-sector coalition to steward an authentic, community-owned visioning process."
+      },
+      {
+        id: "IP-06",
+        num: 6,
+        title: "Story: the next chapter in the island’s history",
+        category: "Shared Vision, Narrative & Public Engagement",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Community Education & Capacity",
+          "Collaborative Working Models",
+          "First Nations-Led Stewardship"
+        ],
+        what: "Craft and share compelling, unifying narratives about lutruwita/Tasmania’s next chapter—moving beyond historical polarisations toward shared care for Country, ecological renewal, and thriving regional communities.",
+        who: "Palawa storytellers, writers, filmmakers, communicators, social researchers, and conservation alliances.",
+        nextSteps: "Convene narrative strategists, artists, and community voices to test resonant framing and launch storytelling initiatives across media and community forums."
+      },
+      {
+        id: "IP-07",
+        num: 7,
+        title: "Forests: a positive vision and story for Tasmania’s forests",
+        category: "Forests & Landscape Transition",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide, with a focus on specific forest landscapes",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Transitions toward Regenerative Economies",
+          "Community Education & Capacity",
+          "Collaborative Working Models"
+        ],
+        what: "Develop a constructive, forward-looking vision and shared story for Tasmania’s forests that centres cultural stewardship, biodiversity protection, carbon and water values, and sustainable regional livelihoods.",
+        who: "Palawa custodians, forest communities, timber workers in transition, conservation groups, scientists, and regional leaders.",
+        nextSteps: "Bring together diverse voices in forest-dependent regions to articulate shared values and communicate practical, hopeful pathways beyond legacy forest conflict."
+      },
+      {
+        id: "IP-08",
+        num: 8,
+        title: "Fund a Co-Design Process for a Pilot/s that Integrates Palawa Way of Thinking about Whole of Cultural Landscapes Approaches and current models of Landscapes-Scale Conservation Initiatives",
+        category: "Foundational & Cultural Landscape Approaches",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "To be determined during co-design",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Fund a dedicated co-design phase to weave Palawa whole-of-cultural-landscape thinking together with contemporary landscape-scale conservation models in one or more demonstration landscapes.",
+        who: "Palawa knowledge holders and organisations, Tasmanian Land Conservancy, Bush Heritage Australia, regional landholders, and philanthropic funders.",
+        nextSteps: "Establish a co-design working group with equitable governance and select candidate landscape pilots ready to trial integrated cultural-ecological planning."
+      },
+      {
+        id: "IP-09",
+        num: 9,
+        title: "Water as a connecting frame, water rights, and a new entry point for a transition for the forestry sector",
+        category: "Catchments, Water & Sector Transition",
+        type: "Idea",
+        scopeCategory: "mapped",
+        where: "State-wide bounding catchments — Dip River, Leven, Kanamaluka/Tamar, NE Rivers/Pipers-Forester, Deddington/Ben Lomond, and Derwent/kunanyi",
+        region: "all",
+        coords: [-41.85, 146.65],
+        polygon: [
+          [-40.68, 144.68],
+          [-40.82, 148.32],
+          [-42.15, 148.35],
+          [-43.58, 146.92],
+          [-43.35, 145.92],
+          [-42.18, 145.18]
+        ],
+        coversState: true,
+        subLocations: [
+          { name: "NE Rivers / Pipers-Forester Catchment", coords: [-41.05, 147.45], region: "furneaux" },
+          { name: "Kanamaluka / Tamar Estuary & Catchment", coords: [-41.28, 146.98], region: "midlands" },
+          { name: "Deddington / Nile & Ben Lomond Catchment", coords: [-41.60, 147.42], region: "midlands" },
+          { name: "Dip River Catchment, NW Tasmania", coords: [-41.02, 145.38], region: "northwest" },
+          { name: "Leven River Catchment, Cradle Coast", coords: [-41.25, 146.12], region: "northwest" },
+          { name: "Derwent & kunanyi / Hobart Catchments", coords: [-42.78, 147.12], region: "southeast" }
+        ],
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Sustainable Work Opportunities",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Use water, catchments, and Indigenous water rights as a unifying lens to connect upstream forest management with downstream communities, agriculture, and estuaries—creating a constructive entry point for forestry transition.",
+        who: "Palawa water custodians, catchment care groups, irrigators, local councils, water utilities, forestry transition stakeholders, and hydrologists.",
+        nextSteps: "Convene catchment-scale dialogues in priority watersheds (such as NE Rivers, Kanamaluka/Tamar, Deddington, Dip River, Leven, and Derwent) to map water values and transition opportunities."
+      },
+      {
+        id: "IP-10",
+        num: 10,
+        title: "Scaling up landholder programs: Land for Wildlife, Gardens for Wildlife and WildTracker",
+        category: "Private Land Stewardship & Citizen Science",
+        type: "Established project (ready to scale up)",
+        scopeCategory: "statewide",
+        where: "State-wide, on private land",
+        region: "all",
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Community Education & Capacity",
+          "Sustainable Work Opportunities",
+          "Collaborative Working Models"
+        ],
+        what: "Expand proven private land conservation and citizen science programs—Land for Wildlife, Gardens for Wildlife, and WildTracker—to support hundreds more Tasmanian landholders to monitor and restore habitat on their properties.",
+        who: "Tasmanian Land Conservancy (TLC), Private Land Conservation Program, Landcare Tasmania, local councils, and private landholders across rural and peri-urban Tasmania.",
+        nextSteps: "Secure multi-year scaling investment to increase regional coordinator capacity, camera-trap monitoring kits, and property stewardship support."
+      },
+      {
+        id: "IP-11",
+        num: 11,
+        title: "Healing Lungtalanana",
+        category: "Local Landscape Pilots & First Nations-Led Stewardship",
+        type: "Established project",
+        scopeCategory: "mapped",
+        where: "Lungtalanana / Clarke Island, Furneaux Islands",
+        region: "furneaux",
+        coords: [-40.538, 148.165],
+        polygon: [
+          [-40.46, 148.08],
+          [-40.46, 148.25],
+          [-40.61, 148.25],
+          [-40.61, 148.08]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Sustainable Work Opportunities",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Support the Aboriginal Land Council of Tasmania and truwana rangers in the ecological and cultural healing of Lungtalanana (Clarke Island), including cultural burning, invasive species management, habitat restoration, and ranger employment.",
+        who: "Aboriginal Land Council of Tasmania (ALCT), truwana rangers, Palawa community members, ecological specialists, and philanthropic partners.",
+        nextSteps: "Scale multi-year resourcing for on-Country ranger operations, cultural fire programs, and ecological monitoring on Lungtalanana."
+      },
+      {
+        id: "IP-12",
+        num: 12,
+        title: "tayaritja wukalina milaythina muka: a Sea Country Indigenous Protected Area",
+        category: "Local Landscape Pilots & Sea Country Stewardship",
+        type: "Landscape pilot",
+        scopeCategory: "mapped",
+        where: "Furneaux Islands & NE Coast from Waterhouse Point to larapuna/Eddystone Point",
+        region: "furneaux",
+        coords: [-40.82, 147.95],
+        polygon: [
+          [-40.10, 147.75],
+          [-40.10, 148.45],
+          [-41.05, 148.35],
+          [-40.95, 147.55]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models"
+        ],
+        what: "Advance the consultation, planning, and establishment of the tayaritja wukalina milaythina muka Sea Country Indigenous Protected Area (IPA) spanning the Furneaux Islands and north-east coastal waters.",
+        who: "Palawa Sea Country steering committee, Tasmanian Aboriginal Centre, truwana rangers, marine scientists, fishers, and Australian Government IPA program.",
+        nextSteps: "Complete Sea Country management plan co-design, marine habitat mapping, and stakeholder engagement toward formal IPA dedication."
+      },
+      {
+        id: "IP-13",
+        num: 13,
+        title: "kooparoona niara: a proposed Aboriginal-owned and managed national park",
+        category: "Local Landscape Pilots & First Nations-Led Stewardship",
+        type: "Emerging collaboration",
+        scopeCategory: "mapped",
+        where: "kooparoona niara / Great Western Tiers",
+        region: "midlands",
+        coords: [-41.68, 146.45],
+        polygon: [
+          [-41.55, 146.15],
+          [-41.58, 146.75],
+          [-41.82, 146.72],
+          [-41.78, 146.18]
+        ],
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models"
+        ],
+        what: "Progress the community-backed vision for kooparoona niara (Great Western Tiers) to become an Aboriginal-owned and managed national park celebrating deep cultural heritage and alpine-to-forest biodiversity.",
+        who: "Palawa community leaders, kooparoona niara Cultural Tours, local community allies, Meander Valley and Northern Midlands stakeholders, and conservation organisations.",
+        nextSteps: "Support governance planning, cultural heritage documentation, and community engagement to build broad public and policy support for handback and joint/Aboriginal management."
+      },
+      {
+        id: "IP-14",
+        num: 14,
+        title: "Midlands Conservation Partnership",
+        category: "Local Landscape Pilots & Regenerative Agriculture",
+        type: "Established project",
+        scopeCategory: "mapped",
+        where: "Tasmanian Midlands",
+        region: "midlands",
+        coords: [-42.05, 147.45],
+        polygon: [
+          [-41.75, 147.20],
+          [-41.75, 147.70],
+          [-42.35, 147.68],
+          [-42.35, 147.22]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Collaborative Working Models",
+          "Transitions toward Regenerative Economies",
+          "Sustainable Work Opportunities"
+        ],
+        what: "Build on the pioneering Midlands Conservation Partnership—an innovative stewardship payment model working with grazing families to protect and restore critically endangered native grasslands and grassy woodlands.",
+        who: "Tasmanian Land Conservancy, Bush Heritage Australia, Midlands pastoralists and farming families, ecologists, and conservation finance partners.",
+        nextSteps: "Expand stewardship agreements, integrate cultural land management, and evolve long-term biodiversity finance mechanisms across the Midlands biodiversity hotspot."
+      },
+      {
+        id: "IP-15",
+        num: 15,
+        title: "Imagine Bruny: a community-led vision and a dream for a Biosphere Reserve",
+        category: "Local Landscape Pilots & Community Stewardship",
+        type: "Landscape pilot",
+        scopeCategory: "mapped",
+        where: "Bruny Island (lunawanna-alonnah)",
+        region: "southeast",
+        coords: [-43.30, 147.33],
+        polygon: [
+          [-43.13, 147.24],
+          [-43.16, 147.42],
+          [-43.48, 147.36],
+          [-43.45, 147.20]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Advance Imagine Bruny, a community-driven initiative uniting residents, Palawa custodians, landholders, and visitors around regenerative tourism, ecological protection, and exploring UNESCO Biosphere Reserve recognition.",
+        who: "Bruny Island community groups, Palawa community representatives, Kingborough Council, local businesses, landcare groups, and UTAS researchers.",
+        nextSteps: "Undertake community visioning workshops, cultural leadership integration, and feasibility assessment for Biosphere Reserve nomination."
+      },
+      {
+        id: "IP-16",
+        num: 16,
+        title: "Coast to Cradle Wild Country Vision",
+        category: "Local Landscape Pilots & Connectivity Corridors",
+        type: "Landscape pilot",
+        scopeCategory: "mapped",
+        where: "Penguin to Cradle Mountain / Leven River",
+        region: "northwest",
+        coords: [-41.35, 146.02],
+        polygon: [
+          [-41.10, 145.92],
+          [-41.12, 146.15],
+          [-41.65, 146.08],
+          [-41.62, 145.88]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Connect coastal ecosystems at Penguin along the Leven River canyon through private reserves and public lands up to Cradle Mountain—creating an intact biolink corridor and regenerative nature-based economy.",
+        who: "Cradle Coast NRM, Tasmanian Land Conservancy, local landholders, Palawa community members, Central Coast and Kentish Councils, and ecotourism operators.",
+        nextSteps: "Coordinate corridor mapping, private land covenants, riparian restoration along the Leven catchment, and First Nations co-design."
+      },
+      {
+        id: "IP-17",
+        num: 17,
+        title: "kunanyi: Mountain and Rivers",
+        category: "Local Landscape Pilots & Source-to-Sea Landscapes",
+        type: "Landscape pilot",
+        scopeCategory: "mapped",
+        where: "Hobart, kunanyi/Mt Wellington to Styx Valley, Derwent & Huon Rivers",
+        region: "southeast",
+        coords: [-42.89, 147.05],
+        polygon: [
+          [-42.78, 146.75],
+          [-42.80, 147.32],
+          [-43.02, 147.28],
+          [-42.98, 146.72]
+        ],
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "A holistic mountain-to-river landscape initiative linking kunanyi/Mt Wellington with the Styx Valley, Derwent, and Huon catchments to align cultural heritage, tall-forest conservation, fire resilience, and urban-bushland stewardship.",
+        who: "Palawa custodians, Wellington Park Management Trust, local councils (Hobart, Glenorchy, Kingborough, Huon Valley, Derwent Valley), catchment groups, and NGOs.",
+        nextSteps: "Convene cross-tenure partners and Palawa representatives to establish a shared mountain-and-rivers governance framework and priority restoration actions."
+      },
+      {
+        id: "IP-18",
+        num: 18,
+        title: "East Coast Conservation Corridor",
+        category: "Local Landscape Pilots & Connectivity Corridors",
+        type: "Landscape pilot",
+        scopeCategory: "mapped",
+        where: "280km corridor from Cape Portland to Cape Pillar",
+        region: "eastcoast",
+        coords: [-41.95, 148.10],
+        polygon: [
+          [-40.78, 147.95],
+          [-40.82, 148.32],
+          [-43.22, 148.02],
+          [-43.18, 147.72]
+        ],
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Sustainable Work Opportunities",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Create a continuous 280km coastal and hinterland conservation corridor from Cape Portland in the north-east to Cape Pillar on the Tasman Peninsula, linking reserves, private covenants, and climate-resilient refugia.",
+        who: "East Coast Alliance, Tasmanian Land Conservancy, NRM North, NRM South, Glamorgan Spring Bay & Break O'Day Councils, landholders, and Palawa communities.",
+        nextSteps: "Map priority wildlife linkages across the 280km stretch, engage coastal landholders, and coordinate multi-partner funding bids."
+      },
+      {
+        id: "IP-19",
+        num: 19,
+        title: "King Island Conservation Program: Boulder Wildlife Sanctuary",
+        category: "Local Landscape Pilots & Island Restoration",
+        type: "Emerging collaboration",
+        scopeCategory: "mapped",
+        where: "King Island, western Bass Strait",
+        region: "northwest",
+        coords: [-39.82, 144.08],
+        polygon: [
+          [-39.58, 143.85],
+          [-39.58, 144.16],
+          [-40.16, 144.12],
+          [-40.15, 143.83]
+        ],
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Collaborative Working Models",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Advance conservation on King Island anchored by the Boulder Wildlife Sanctuary, protecting threatened island birds (such as the King Island scrubtit and brown thornbill), restoring native habitat, and partnering with local farmers.",
+        who: "King Island Landcare Group, BirdLife Tasmania, Cradle Coast NRM, King Island Council, local landholders, and conservation philanthropists.",
+        nextSteps: "Strengthen sanctuary management, expand habitat corridors across agricultural land, and secure sustainable on-island conservation staffing."
+      },
+      {
+        id: "IP-20",
+        num: 20,
+        title: "Collective Prioritization via shared mapping and data: a shared mapping expert for landscape conservation",
+        category: "Shared Data, Mapping & Monitoring Infrastructure",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Fund a dedicated shared spatial analyst / GIS mapping expert to support collaborative landscape conservation groups with unified biodiversity, tenure, carbon, and cultural landscape mapping.",
+        who: "Tasmanian Land Conservancy, Bush Heritage Australia, NRM regions, Environment Tasmania, UTAS spatial scientists, and regional landscape pilots.",
+        nextSteps: "Define shared spatial data governance protocols, host arrangements, and priority mapping deliverables across emerging landscape pilots."
+      },
+      {
+        id: "IP-21",
+        num: 21,
+        title: "Fire capacity: finding common ground on planned and cultural burning",
+        category: "Fire Stewardship & Landscape Resilience",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Sustainable Work Opportunities",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Build shared understanding, practical workforce capacity, and collaborative frameworks across cultural burning, ecological fire management, and bushfire risk reduction.",
+        who: "Palawa fire practitioners, Firesticks Alliance, Tasmania Fire Service, Parks & Wildlife Service, private land managers, and fire ecologists.",
+        nextSteps: "Convene cross-sector fire dialogues and support on-Country cultural burning demonstrations and training pathways."
+      },
+      {
+        id: "IP-22",
+        num: 22,
+        title: "Setting common standards for monitoring and establishing permanent acoustic monitoring stations in lutruwita/Tasmania",
+        category: "Shared Data, Mapping & Monitoring Infrastructure",
+        type: "Current initiative (tassiecalling.org / PROTECT)",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Underway",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Scale up permanent bioacoustic monitoring stations and common ecological monitoring standards across lutruwita/Tasmania (building on tassiecalling.org and PROTECT) to track ecosystem health and species trends in real time.",
+        who: "UTAS researchers, tassiecalling.org / PROTECT network, Tasmanian Land Conservancy, NRM bodies, schools, and citizen scientists.",
+        nextSteps: "Expand sensor deployment across priority landscape pilots and standardize open-access ecological reporting dashboards."
+      },
+      {
+        id: "IP-23",
+        num: 23,
+        title: "Scaling up landscape level assessments of Ecosystem Carbon in lutruwita/Tasmania",
+        category: "Ecosystem Carbon & Natural Capital",
+        type: "Idea",
+        scopeCategory: "mapped",
+        where: "Scaling from takayna/Tarkine to other priority landscapes / whole of lutruwita",
+        region: "northwest",
+        coords: [-41.35, 145.15],
+        polygon: [
+          [-40.95, 144.65],
+          [-40.95, 145.55],
+          [-41.78, 145.55],
+          [-41.78, 144.75]
+        ],
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Scale rigorous, landscape-level assessments of dense ecosystem carbon stocks—building from pioneering work in takayna/Tarkine—across Tasmania’s high-carbon native forests, wetlands, and coastal ecosystems.",
+        who: "Forest and carbon scientists, Bob Brown Foundation, Tasmanian Land Conservancy, UTAS, NRM regions, and natural capital economists.",
+        nextSteps: "Apply validated ecosystem carbon accounting methodologies from takayna to additional priority landscapes across lutruwita/Tasmania."
+      },
+      {
+        id: "IP-24",
+        num: 24,
+        title: "Strengthening the middle and closing the policy persuasion gap: a shared conversation between Tasmania’s capacity-building NGOs",
+        category: "Policy Reform, Advocacy & Sector Alignment",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Foster strategic alignment among Tasmania’s capacity-building and practical conservation NGOs to strengthen the constructive civic 'middle' and translate on-ground lessons into persuasive policy reform.",
+        who: "Tasmanian Land Conservancy, Landcare Tasmania, NRM bodies, Bush Heritage Australia, Environment Tasmania, and regional community organisations.",
+        nextSteps: "Facilitate structured leadership roundtables to identify shared policy bottlenecks and coordinate constructive engagement with decision-makers."
+      },
+      {
+        id: "IP-25",
+        num: 25,
+        title: "A policy blueprint for healthy landscapes",
+        category: "Policy Reform, Advocacy & Sector Alignment",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "First Nations-Led Stewardship",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Co-develop a comprehensive, evidence-based policy blueprint outlining legislative, governance, and funding reforms needed to secure healthy landscapes and thriving communities across Tasmania.",
+        who: "Palawa advisors, environmental legal experts, scientists, conservation NGOs, NRM leaders, and regional economic thinkers.",
+        nextSteps: "Commission policy synthesis integrating inputs from Phase 1 pilots, First Nations priorities, and national environmental law reforms."
+      },
+      {
+        id: "IP-26",
+        num: 26,
+        title: "Forests: urgent capacity for driving transition in forestry sector via the EPBC Act window of opportunity",
+        category: "Forests & Landscape Transition",
+        type: "Emerging collaboration",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity",
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Deploy rapid policy, legal, and strategic capacity to leverage federal EPBC Act reform and Regional Forest Agreement review windows to accelerate a just transition out of native forest logging.",
+        who: "Environmental legal specialists, forest conservation groups, policy analysts, and regional transition advocates.",
+        nextSteps: "Fund immediate policy analysis, stakeholder briefings, and coordinated submissions aligned with national nature law reform milestones."
+      },
+      {
+        id: "IP-27",
+        num: 27,
+        title: "Advancing enabling policies in Insurance Sector for Cultural Burning and Best Practice Fire Management",
+        category: "Fire Stewardship & Enabling Policy",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Transitions toward Regenerative Economies",
+          "Sustainable Work Opportunities"
+        ],
+        what: "Address public liability and insurance barriers that currently impede First Nations cultural burning and community-led ecological fire management on private and public lands.",
+        who: "Palawa fire practitioners, insurance industry leaders, legal and risk specialists, state government agencies, and conservation land managers.",
+        nextSteps: "Conduct a targeted insurance-barrier review and convene underwriters, government, and cultural fire leaders to design enabling risk frameworks."
+      },
+      {
+        id: "IP-28",
+        num: 28,
+        title: "Policy & Advocacy Dream Team for Reforms of Planning System",
+        category: "Policy Reform, Advocacy & Sector Alignment",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Assemble a multidisciplinary 'dream team' of planning lawyers, ecologists, community advocates, and urban/regional planners to champion nature-positive reforms to Tasmania’s land-use planning system.",
+        who: "Environmental Defenders Office (EDO), Planning Matters Alliance Tasmania (PMAT), independent planners, conservation NGOs, and local community groups.",
+        nextSteps: "Resource a coordinated campaign and technical drafting team to embed biodiversity, climate resilience, and community voice into planning legislation."
+      },
+      {
+        id: "IP-29",
+        num: 29,
+        title: "A Doughnut for Tasmania: measuring social shortfall and ecological overshoot",
+        category: "Regenerative Economics & Wellbeing Metrics",
+        type: "Established project",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Ready",
+        readinessGroup: "Ready",
+        themes: [
+          "Transitions toward Regenerative Economies",
+          "Collaborative Working Models"
+        ],
+        what: "Apply Kate Raworth’s Doughnut Economics framework to Tasmania—tracking social wellbeing foundations alongside ecological ceilings to guide regenerative policy, business, and regional investment.",
+        who: "Tasmania Doughnut Economics group, UTAS researchers, social service organisations, local councils, and regenerative business networks.",
+        nextSteps: "Publish updated Tasmanian Doughnut metrics, host regional community workshops, and integrate wellbeing-and-ecological dashboards into local decision-making."
+      },
+      {
+        id: "IP-30",
+        num: 30,
+        title: "Establish a university-hosted, independent centre that could revive a public expert voice",
+        category: "Independent Research & Public Expertise",
+        type: "Idea",
+        scopeCategory: "mapped",
+        where: "State-wide (hosted at UTAS, Hobart)",
+        region: "southeast",
+        coords: [-42.904, 147.325],
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Transitions toward Regenerative Economies"
+        ],
+        what: "Establish an independent, university-hosted policy and sustainability institute in Tasmania capable of providing fearless, rigorous public-interest research and civic dialogue on environment, economy, and society.",
+        who: "University of Tasmania (UTAS) scholars, independent researchers, civic leaders, and philanthropic co-founders.",
+        nextSteps: "Develop a governance charter guaranteeing academic and editorial independence alongside a multi-year co-funding model."
+      },
+      {
+        id: "IP-31",
+        num: 31,
+        title: "Pilot of Wentworth Group Blueprint for Repairing Nature in Lutruwita/Tasmania",
+        category: "Landscape Repair & Regional Governance",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide via 3 NRMs or within one NRM region",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "First Nations-Led Stewardship",
+          "Transitions toward Regenerative Economies",
+          "Collaborative Working Models"
+        ],
+        what: "Pilot the Wentworth Group of Concerned Scientists’ Blueprint for Repairing Nature in lutruwita/Tasmania—demonstrating how regional environmental accounts and targeted investment can restore degraded ecosystems at scale.",
+        who: "Wentworth Group of Concerned Scientists, Tasmania’s three NRM organisations (NRM South, NRM North, Cradle Coast NRM), Palawa advisors, and landholders.",
+        nextSteps: "Scope a Tasmanian regional pilot with the Wentworth Group and NRM leaders to model ecological repair costs, outcomes, and co-benefits."
+      },
+      {
+        id: "IP-32",
+        num: 32,
+        title: "Regional economic transition roadmap",
+        category: "Regenerative Economics & Regional Transition",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "One Tasmanian region, to be chosen",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Transitions toward Regenerative Economies",
+          "Sustainable Work Opportunities",
+          "Collaborative Working Models"
+        ],
+        what: "Co-create a practical regional economic transition roadmap in a priority Tasmanian region—identifying regenerative industries, restoration jobs, circular economy opportunities, and workforce pathways.",
+        who: "Regional councils, local businesses, unions, training providers, NRM groups, Palawa community members, and transition economists.",
+        nextSteps: "Select a partner region with strong local readiness and co-design an inclusive economic diversification plan."
+      },
+      {
+        id: "IP-33",
+        num: 33,
+        title: "Forests: wood market reform and a town-by-town transition",
+        category: "Forests & Landscape Transition",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide, town by town and mill by mill",
+        region: "all",
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Transitions toward Regenerative Economies",
+          "Sustainable Work Opportunities",
+          "Collaborative Working Models"
+        ],
+        what: "Work town by town and mill by mill to reform wood markets, accelerate plantation-based value-adding, and deliver tailored structural adjustment and new employment pathways for forestry-dependent communities.",
+        who: "Timber processors, forestry workers, regional towns, sustainable timber buyers, economists, and state/federal transition programs.",
+        nextSteps: "Undertake mill-by-mill supply chain analysis and engage regional communities in practical transition planning."
+      },
+      {
+        id: "IP-34",
+        num: 34,
+        title: "Young Tasmanians, nature and the outdoors",
+        category: "Youth, Health & Community Connection",
+        type: "Emerging collaboration",
+        scopeCategory: "mapped",
+        where: "State-wide, building from a pilot on Bruny Island",
+        region: "southeast",
+        coords: [-43.35, 147.28],
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Community Education & Capacity",
+          "Collaborative Working Models"
+        ],
+        what: "Expand immersive outdoor education, nature connection, and youth environmental leadership programs across Tasmania, scaling from an initial pilot on Bruny Island.",
+        who: "Kuno / youth outdoor educators, Bruny Island community partners, Tasmanian schools, Palawa youth leaders, and outdoor recreation groups.",
+        nextSteps: "Evaluate and document learnings from the Bruny Island pilot and build partnerships to scale youth-in-nature programs state-wide."
+      },
+      {
+        id: "IP-35",
+        num: 35,
+        title: "Nature and health: connection with nature and the outdoors as a foundation of public health",
+        category: "Youth, Health & Community Connection",
+        type: "Emerging collaboration (very early)",
+        scopeCategory: "mapped",
+        where: "State-wide, starting with several trial locations incl. Kingborough/Hobart",
+        region: "southeast",
+        coords: [-42.97, 147.30],
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Community Education & Capacity",
+          "Collaborative Working Models"
+        ],
+        what: "Embed nature connection and 'green prescribing' into Tasmania’s public health system as preventative healthcare—starting with place-based trials in Kingborough/Hobart and additional regional sites.",
+        who: "Public health practitioners, GPs, Kingborough Council, UTAS health researchers, Parks & Wildlife, and community wellbeing organisations.",
+        nextSteps: "Establish a cross-sector Nature & Health working group and launch pilot green-prescribing trials in Kingborough/Hobart."
+      },
+      {
+        id: "IP-36",
+        num: 36,
+        title: "An island-wide network for landscape-scale conservation",
+        category: "Network Weaving, Philanthropy & Commons",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "First Nations-Led Stewardship",
+          "Transitions toward Regenerative Economies",
+          "Community Education & Capacity"
+        ],
+        what: "Weave together local landscape pilots, First Nations stewards, Landcare groups, NGOs, and researchers into a supportive state-wide peer-learning network for landscape-scale conservation.",
+        who: "Leaders of all landscape pilots (IP-11 to IP-19), Palawa organisations, NRM bodies, Landcare Tasmania, and conservation NGOs.",
+        nextSteps: "Host regular peer-learning gatherings, shared resource exchanges, and collaborative governance workshops across the network."
+      },
+      {
+        id: "IP-37",
+        num: 37,
+        title: "Tasmanian Nature Funders Alliance: a collective funding mechanism",
+        category: "Network Weaving, Philanthropy & Commons",
+        type: "Emerging collaboration",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Emerging",
+        readinessGroup: "Emerging / Underway",
+        themes: [
+          "Collaborative Working Models"
+        ],
+        what: "Establish a collaborative philanthropic alliance to pool funding, reduce administrative burden on grassroots and First Nations groups, and direct coordinated multi-year capital to high-impact Tasmanian initiatives.",
+        who: "Australian and Tasmanian philanthropic foundations, private donors, impact investors, and conservation advisors.",
+        nextSteps: "Formalise the Tasmanian Nature Funders Alliance charter, align pooled funding priorities with Phase 2 implementation, and onboard new funders."
+      },
+      {
+        id: "IP-38",
+        num: 38,
+        title: "A place for finding common ground",
+        category: "Network Weaving, Philanthropy & Commons",
+        type: "Idea",
+        scopeCategory: "statewide",
+        where: "State-wide",
+        region: "all",
+        readiness: "Early",
+        readinessGroup: "Early",
+        themes: [
+          "Collaborative Working Models",
+          "Community Education & Capacity"
+        ],
+        what: "Create a dedicated, trusted physical and civic gathering space in lutruwita/Tasmania designed for deep listening, cross-sector dialogue, conflict transformation, and collaborative problem-solving.",
+        who: "Dialogue facilitators, community leaders, Palawa advisors, philanthropic supporters, and civic institutions.",
+        nextSteps: "Explore hosting models, residential/retreat venue partnerships, and facilitation fellowships to anchor a permanent common-ground capability."
+      }
+    ];
+
+    /**
+     * Cartographic Boundary Halo for lutruwita / Tasmania (used when State-wide initiatives or full-state bounding polygons are active)
+     */
+    const TASMANIA_STATEWIDE_HALO = [
+      [-39.48, 143.72],
+      [-39.48, 148.55],
+      [-41.10, 148.58],
+      [-43.72, 147.95],
+      [-43.72, 145.65],
+      [-41.20, 144.45]
+    ];
+
+    /**
+     * Compute a convex hull bounding polygon (with subtle cartographic padding)
+     * from multiple [lat, lng] coordinates, or expand to full state coverage if spanning across Tasmania.
+     */
+    function buildBoundingPolygon(coordsList, forceStateCoverage = false) {
+      if (forceStateCoverage || !coordsList || coordsList.length < 3) {
+        return TASMANIA_STATEWIDE_HALO;
+      }
+
+      const lats = coordsList.map((c) => c[0]);
+      const lngs = coordsList.map((c) => c[1]);
+      const latSpan = Math.max(...lats) - Math.min(...lats);
+      const lngSpan = Math.max(...lngs) - Math.min(...lngs);
+
+      // If the multi-location footprint spans a large portion of the state (e.g., >1.4° lat or >1.8° lng), cover the state
+      if (latSpan > 1.4 || lngSpan > 1.8) {
+        return TASMANIA_STATEWIDE_HALO;
+      }
+
+      // Otherwise compute padded convex hull around the locations
+      const pad = 0.14;
+      const expanded = [];
+      coordsList.forEach(([lat, lng]) => {
+        expanded.push([lat + pad, lng - pad]);
+        expanded.push([lat + pad, lng + pad]);
+        expanded.push([lat - pad, lng + pad]);
+        expanded.push([lat - pad, lng - pad]);
+      });
+
+      expanded.sort((a, b) => (a[1] === b[1] ? a[0] - b[0] : a[1] - b[1]));
+      const cross = (o, a, b) => (a[1] - o[1]) * (b[0] - o[0]) - (a[0] - o[0]) * (b[1] - o[1]);
+
+      const lower = [];
+      for (const p of expanded) {
+        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+          lower.pop();
+        }
+        lower.push(p);
+      }
+
+      const upper = [];
+      for (let i = expanded.length - 1; i >= 0; i--) {
+        const p = expanded[i];
+        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+          upper.pop();
+        }
+        upper.push(p);
+      }
+
+      lower.pop();
+      upper.pop();
+      return lower.concat(upper);
+    }
+
+    /**
+     * Quick-Zoom Region Bounding Boxes & Centers for lutruwita / Tasmania
+     */
+    const REGIONS = {
+      all: { center: [-41.4, 146.25], zoom: 8 },
+      furneaux: { bounds: [[-41.15, 147.20], [-39.75, 148.55]] },
+      northwest: { bounds: [[-41.85, 143.75], [-39.55, 146.35]] },
+      midlands: { bounds: [[-42.45, 146.05], [-41.15, 147.85]] },
+      eastcoast: { bounds: [[-43.25, 147.55], [-40.75, 148.45]] },
+      southeast: { bounds: [[-43.55, 146.65], [-42.65, 147.65]] }
+    };
+
+    /**
+     * Application State
+     */
+    const state = {
+      search: "",
+      scope: "all",        // 'all' | 'mapped' | 'statewide'
+      readiness: "all",    // 'all' | 'Ready' | 'Emerging / Underway' | 'Early'
+      theme: "all",        // 'all' or exact theme name
+      region: "all",
+      selectedId: null,
+      hoveredId: null,
+      statewideOpen: true,   // drawer is expanded on load; toggle collapses it
+      sidebarOpen: false,    // desktop directory panel starts collapsed
+      mobileTab: "map",      // 'map' | 'list' — which pane the <lg tab switcher shows
+      showStatewidePinsOnMap: false
+    };
+
+    // Map & Layer References
+    let map;
+    let markersLayer;
+    let polygonsLayer;
+    let statewideLayer;
+    const markerElementsById = {}; // { 'IP-11': [HTMLElement, ...] }
+    const primaryMarkerById = {};  // { 'IP-11': L.Marker }
+
+    /**
+     * Color Helpers by Readiness Group
+     */
+    function getReadinessStyles(readinessGroup) {
+      if (readinessGroup === "Ready") {
+        return {
+          hex: "#059669", // emerald-600
+          badgeBg: "bg-emerald-100 text-emerald-900 border-emerald-300",
+          drawerBadge: "bg-emerald-500 text-white",
+          dot: "bg-emerald-500"
+        };
+      }
+      if (readinessGroup === "Emerging / Underway") {
+        return {
+          hex: "#D97706", // amber-600
+          badgeBg: "bg-amber-100 text-amber-900 border-amber-300",
+          drawerBadge: "bg-amber-500 text-white",
+          dot: "bg-amber-500"
+        };
+      }
+      return {
+        hex: "#0284C7", // sky-600
+        badgeBg: "bg-sky-100 text-sky-900 border-sky-300",
+        drawerBadge: "bg-sky-500 text-white",
+        dot: "bg-sky-500"
+      };
+    }
+
+    /**
+     * Filter Initiatives based on current state
+     */
+    function getFilteredInitiatives() {
+      const query = state.search.trim().toLowerCase();
+
+      return INITIATIVES.filter((item) => {
+        // Scope filter
+        if (state.scope === "mapped" && item.scopeCategory !== "mapped") return false;
+        if (state.scope === "statewide" && item.scopeCategory !== "statewide") return false;
+
+        // Readiness filter
+        if (state.readiness !== "all" && item.readinessGroup !== state.readiness) return false;
+
+        // Theme filter
+        if (state.theme !== "all" && !item.themes.includes(state.theme)) return false;
+
+        // Search query filter
+        if (query) {
+          const searchable = [
+            item.id,
+            `ip-${item.num}`,
+            `ip${item.num}`,
+            item.title,
+            item.category,
+            item.type,
+            item.where,
+            item.readiness,
+            item.what,
+            item.who,
+            item.nextSteps,
+            ...item.themes
+          ].join(" ").toLowerCase();
+
+          if (!searchable.includes(query)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    /**
+     * Initialize Leaflet Map centered on lutruwita / Tasmania
+     * Uses 100% key-free OpenStreetMap & open tile providers (no API keys required)
+     */
+    function initMap() {
+      map = L.map("tasmania-map", {
+        center: REGIONS.all.center,
+        zoom: REGIONS.all.zoom,
+        zoomControl: false,
+        attributionControl: true
+      });
+
+      // Add zoom control to top-right
+      L.control.zoom({ position: "topright" }).addTo(map);
+
+      // Key-free OpenStreetMap & Open Tile Basemaps
+      const osmStandard = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+      });
+
+      const cartoPositron = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: "abcd",
+        maxZoom: 19
+      });
+
+      const openTopoMap = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+        attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, SRTM | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
+        maxZoom: 17
+      });
+
+      const esriSatellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+        maxZoom: 18
+      });
+
+      // Default to standard OpenStreetMap (zero API key required)
+      osmStandard.addTo(map);
+
+      // Add interactive basemap layer switcher below zoom controls
+      L.control.layers(
+        {
+          "OpenStreetMap (Standard)": osmStandard,
+          "Carto Positron (Light)": cartoPositron,
+          "OpenTopoMap (Terrain)": openTopoMap,
+          "Satellite Imagery": esriSatellite
+        },
+        null,
+        { position: "topright", collapsed: true }
+      ).addTo(map);
+
+      polygonsLayer = L.layerGroup().addTo(map);
+      statewideLayer = L.layerGroup().addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+    }
+
+    /**
+     * Render Map Markers, Landscape Polygons & State-Wide Tasman Sea Callout Pins
+     */
+    function renderMapLayers(filteredItems) {
+      polygonsLayer.clearLayers();
+      statewideLayer.clearLayers();
+      markersLayer.clearLayers();
+      Object.keys(markerElementsById).forEach((k) => delete markerElementsById[k]);
+      Object.keys(primaryMarkerById).forEach((k) => delete primaryMarkerById[k]);
+
+      const mappedItems = filteredItems.filter((item) => item.scopeCategory === "mapped" && item.coords);
+      const statewideItems = filteredItems.filter((item) => item.scopeCategory === "statewide");
+
+      // A. Render State-Wide Boundary Halo & Tasman Sea Callout Pins for State-Wide Projects
+      if (statewideItems.length > 0 && state.showStatewidePinsOnMap) {
+        // Subtle dashed cartographic halo encompassing lutruwita / Tasmania
+        const haloPoly = L.polygon(TASMANIA_STATEWIDE_HALO, {
+          color: "#1B4332",
+          weight: 1.5,
+          opacity: 0.45,
+          fillColor: "#2D6A4F",
+          fillOpacity: 0.03,
+          dashArray: "7, 7",
+          interactive: false
+        });
+        haloPoly.addTo(statewideLayer);
+
+        // Cartographic callout grid off the Tasman Sea / East Coast flank (2 columns x up to 13 rows)
+        const totalSw = statewideItems.length;
+        const cols = totalSw > 12 ? 2 : 1;
+        const rows = Math.ceil(totalSw / cols);
+        const startLat = -40.72;
+        const endLat = -43.05;
+        const latStep = rows > 1 ? (endLat - startLat) / (rows - 1) : 0;
+
+        // Subtle cartographic callout frame box in the Tasman Sea
+        const frameTop = startLat + 0.16;
+        const frameBottom = (rows > 1 ? endLat : startLat) - 0.16;
+        const frameLeft = 148.72;
+        const frameRight = cols === 2 ? 149.76 : 149.26;
+
+        const calloutBox = L.rectangle(
+          [
+            [frameBottom, frameLeft],
+            [frameTop, frameRight]
+          ],
+          {
+            color: "#2D6A4F",
+            weight: 1.25,
+            opacity: 0.55,
+            fillColor: "#FAF9F6",
+            fillOpacity: 0.65,
+            dashArray: "4, 4",
+            interactive: false
+          }
+        );
+        calloutBox.addTo(statewideLayer);
+
+        // Header label pin above the Tasman Sea callout box
+        const headerPin = L.marker([frameTop + 0.06, (frameLeft + frameRight) / 2], {
+          interactive: false,
+          icon: L.divIcon({
+            html: `<div class="px-2 py-0.5 rounded-full bg-eucalyptus-900/95 text-emerald-100 border border-eucalyptus-700 font-display font-bold text-[10px] tracking-wide uppercase whitespace-nowrap shadow-sm">
+              State-Wide (${totalSw})
+            </div>`,
+            className: "",
+            iconSize: [120, 20],
+            iconAnchor: [60, 10]
+          })
+        });
+        headerPin.addTo(statewideLayer);
+
+        // Subtle dashed leader lines connecting lutruwita/Tasmania to the State-Wide Callout Frame
+        const leaderCoords = [
+          [[-41.15, 148.28], [-41.15, frameLeft]],
+          [[-42.10, 148.32], [-42.10, frameLeft]]
+        ];
+        leaderCoords.forEach((line) => {
+          L.polyline(line, {
+            color: "#2D6A4F",
+            weight: 1.5,
+            opacity: 0.5,
+            dashArray: "4, 4",
+            interactive: false
+          }).addTo(statewideLayer);
+        });
+
+        // Place each filtered State-wide initiative as an interactive pin inside the callout grid
+        statewideItems.forEach((item, index) => {
+          const colIdx = index % cols;
+          const rowIdx = Math.floor(index / cols);
+          const lat = startLat + rowIdx * latStep;
+          const lng = 148.98 + colIdx * 0.52;
+          const pinCoords = [lat, lng];
+
+          const swMarker = createIPMarker(item, pinCoords, item.id, false, null, true);
+          swMarker.addTo(statewideLayer);
+          primaryMarkerById[item.id] = swMarker;
+        });
+      }
+
+      // B. Render Mapped Local, Regional & Multi-Location Bounding Polygon Initiatives (each appears ONCE on the map)
+      mappedItems.forEach((item) => {
+        const styles = getReadinessStyles(item.readinessGroup);
+        const hasMultipleLocations = Array.isArray(item.subLocations) && item.subLocations.length > 1;
+
+        // 1. Determine bounding polygon: explicit landscape polygon OR computed bounding polygon for multi-location initiatives
+        let boundaryCoords = item.polygon && item.polygon.length ? item.polygon : null;
+        if (!boundaryCoords && hasMultipleLocations) {
+          boundaryCoords = buildBoundingPolygon(
+            item.subLocations.map((s) => s.coords),
+            Boolean(item.coversState)
+          );
+        }
+
+        if (boundaryCoords && boundaryCoords.length) {
+          const poly = L.polygon(boundaryCoords, {
+            color: styles.hex,
+            weight: 1.75,
+            opacity: 0.78,
+            fillColor: styles.hex,
+            fillOpacity: 0.11,
+            dashArray: "5, 5"
+          });
+
+          poly.bindTooltip(`<strong>${item.id}</strong>: ${item.title}`, {
+            className: "lutruwita-tooltip",
+            sticky: true
+          });
+
+          poly.on("click", () => {
+            openDetailDrawer(item.id, true);
+          });
+
+          poly.addTo(polygonsLayer);
+        }
+
+        // 2. Single Primary Marker Pin (no duplicate sub-pins on the map)
+        const marker = createIPMarker(item, item.coords, item.id, false, null, false);
+        marker.addTo(markersLayer);
+        primaryMarkerById[item.id] = marker;
+      });
+
+      syncMarkerHighlightStates();
+    }
+
+    /**
+     * Create custom divIcon marker for an IP item (supports mapped, sub-catchment, and statewide callout pins)
+     */
+    function createIPMarker(item, coords, label, isSub = false, customTooltipTitle = null, isStatewidePin = false) {
+      const styles = getReadinessStyles(item.readinessGroup);
+      const width = isSub ? 38 : isStatewidePin ? 44 : 44;
+      const height = isSub ? 24 : isStatewidePin ? 24 : 28;
+      const extraClass = isSub ? "ip-marker-sub" : isStatewidePin ? "ip-marker-statewide" : "";
+
+      const html = `
+        <div
+          data-ip-pin="${item.id}"
+          class="ip-marker-pin ${extraClass}"
+          style="background-color: ${styles.hex}; width: ${width}px; height: ${height}px;"
+        >
+          ${label}
+        </div>
+      `;
+
+      const icon = L.divIcon({
+        html,
+        className: "",
+        iconSize: [width, height],
+        iconAnchor: [width / 2, height / 2]
+      });
+
+      const marker = L.marker(coords, { icon });
+
+      marker.bindTooltip(
+        `<div class="max-w-[240px] whitespace-normal leading-snug">
+          <div class="font-bold text-emerald-200 text-[11px]">${item.id} • ${item.readiness}${isStatewidePin ? " • State-Wide" : ""}</div>
+          <div class="font-semibold text-white">${customTooltipTitle || item.title}</div>
+          <div class="text-[11px] text-parchment-200 mt-0.5">${item.where}</div>
+          <div class="text-[10px] text-emerald-300 mt-1">Theme: ${item.themes[0]}</div>
+        </div>`,
+        {
+          direction: isStatewidePin ? "left" : "top",
+          offset: isStatewidePin ? [-18, 0] : [0, -14],
+          className: "lutruwita-tooltip"
+        }
+      );
+
+      marker.on("add", () => {
+        const el = marker.getElement()?.querySelector(".ip-marker-pin");
+        if (el) {
+          if (!markerElementsById[item.id]) markerElementsById[item.id] = [];
+          markerElementsById[item.id].push(el);
+        }
+      });
+
+      marker.on("click", () => {
+        openDetailDrawer(item.id, true);
+      });
+
+      return marker;
+    }
+
+    /**
+     * Update highlighted / selected classes on map pins
+     */
+    function syncMarkerHighlightStates() {
+      Object.entries(markerElementsById).forEach(([id, elements]) => {
+        elements.forEach((el) => {
+          el.classList.toggle("is-highlighted", state.hoveredId === id);
+          el.classList.toggle("is-selected", state.selectedId === id);
+        });
+      });
+    }
+
+    /**
+     * Render Sidebar List Cards & Statewide Floating Drawer
+     */
+    function renderLists(filteredItems) {
+      const listContainer = document.getElementById("initiative-list");
+      const statewideBody = document.getElementById("statewide-drawer-body");
+      const statewideCountBadge = document.getElementById("statewide-pill-count");
+
+      // Update header counters
+      const readyCount = filteredItems.filter((i) => i.readinessGroup === "Ready").length;
+      const emergingCount = filteredItems.filter((i) => i.readinessGroup === "Emerging / Underway").length;
+      const earlyCount = filteredItems.filter((i) => i.readinessGroup === "Early").length;
+
+      document.getElementById("counter-total").textContent = filteredItems.length;
+      document.getElementById("counter-ready").textContent = readyCount;
+      document.getElementById("counter-emerging").textContent = emergingCount;
+      document.getElementById("counter-early").textContent = earlyCount;
+      const sidebarCountPill = document.getElementById("sidebar-count-pill");
+      if (sidebarCountPill) {
+        sidebarCountPill.textContent = `${filteredItems.length} item${filteredItems.length === 1 ? "" : "s"}`;
+      }
+
+      // Update State-wide drawer items
+      const statewideItems = filteredItems.filter((i) => i.scopeCategory === "statewide");
+      statewideCountBadge.textContent = statewideItems.length;
+
+      if (statewideItems.length === 0) {
+        statewideBody.innerHTML = `<p class="col-span-full text-xs text-stone-500 p-2 text-center">No state-wide initiatives match current filters.</p>`;
+      } else {
+        statewideBody.innerHTML = statewideItems.map((item) => {
+          const styles = getReadinessStyles(item.readinessGroup);
+          const isSelected = state.selectedId === item.id;
+          return `
+            <button
+              type="button"
+              onmouseenter="handleCardHover('${item.id}')"
+              onmouseleave="handleCardHover(null)"
+              onclick="openDetailDrawer('${item.id}', false)"
+              class="w-full text-left p-1.5 rounded-xl border transition flex items-start gap-2 group ${
+                isSelected
+                  ? "bg-eucalyptus-50 border-eucalyptus-700 ring-1 ring-eucalyptus-700/30"
+                  : "bg-parchment-50/70 hover:bg-parchment-100 border-parchment-200/80 hover:border-eucalyptus-600/50"
+              }"
+            >
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-display font-extrabold text-white shrink-0 mt-0.5" style="background-color: ${styles.hex};">
+                ${item.id}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-[11px] font-semibold text-stone-800 group-hover:text-eucalyptus-900 line-clamp-1 leading-tight">${item.title}</p>
+                <p class="text-[10px] text-stone-500 truncate mt-0.5">${item.readiness}</p>
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      // Render Main Sidebar Cards
+      if (filteredItems.length === 0) {
+        listContainer.innerHTML = `
+          <div class="bg-white border border-parchment-200 rounded-2xl p-8 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-parchment-100 text-stone-500 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h3 class="font-display font-bold text-stone-800 text-base">No matching initiatives found</h3>
+            <p class="text-xs text-stone-500 max-w-xs mx-auto">Try clearing your search terms or resetting theme and readiness filters to view all 38 Ideas &amp; Pilots.</p>
+            <button type="button" onclick="resetAllFilters()" class="px-4 py-2 rounded-xl bg-eucalyptus-900 text-white text-xs font-semibold hover:bg-eucalyptus-800 transition">
+              Reset Filters
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      listContainer.innerHTML = filteredItems.map((item) => {
+        const styles = getReadinessStyles(item.readinessGroup);
+        const isSelected = state.selectedId === item.id;
+        const isMapped = item.scopeCategory === "mapped";
+
+        return `
+          <article
+            id="card-${item.id}"
+            data-ip-card="${item.id}"
+            onmouseenter="handleCardHover('${item.id}')"
+            onmouseleave="handleCardHover(null)"
+            onclick="openDetailDrawer('${item.id}', false)"
+            class="cursor-pointer rounded-2xl p-3.5 sm:p-4 border transition-all duration-150 ${
+              isSelected
+                ? "bg-eucalyptus-50/90 border-eucalyptus-700 ring-2 ring-eucalyptus-700/20 shadow-md"
+                : "bg-white border-parchment-200 hover:border-eucalyptus-600/60 hover:shadow-md"
+            }"
+          >
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2.5 py-0.5 rounded-lg font-display font-extrabold text-xs text-white shadow-xs" style="background-color: ${styles.hex};">
+                  ${item.id}
+                </span>
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold border ${styles.badgeBg}">
+                  ${item.readiness}
+                </span>
+                ${
+                  isMapped
+                    ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-eucalyptus-100 text-eucalyptus-900">
+                        <svg class="w-3 h-3 text-eucalyptus-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                        </svg>
+                        Mapped
+                      </span>`
+                    : `<span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-parchment-100 text-stone-600">
+                        State-wide
+                      </span>`
+                }
+              </div>
+              <span class="text-[11px] font-medium text-stone-400 shrink-0">${item.type.split("(")[0].trim()}</span>
+            </div>
+
+            <h3 class="font-display font-bold text-sm sm:text-[15px] text-stone-900 leading-snug mb-1.5">
+              ${item.title}
+            </h3>
+
+            <p class="text-xs text-stone-600 line-clamp-2 leading-relaxed mb-2.5">
+              ${item.what}
+            </p>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-parchment-100 text-[11px]">
+              <span class="text-stone-500 truncate flex items-center gap-1">
+                <strong class="font-semibold text-stone-700">Where:</strong> ${item.where}
+              </span>
+              <span class="font-semibold text-eucalyptus-800 shrink-0 hover:underline">Details →</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    /**
+     * Handle Hover Synchronization between List Cards and Map Pins
+     */
+    function handleCardHover(id) {
+      state.hoveredId = id;
+      syncMarkerHighlightStates();
+    }
+
+    /**
+     * Open Slide-Over Detail Drawer & Synchronize List + Map
+     */
+    function openDetailDrawer(id, scrollCardIntoView = false) {
+      const item = INITIATIVES.find((i) => i.id === id);
+      if (!item) return;
+
+      state.selectedId = id;
+      syncMarkerHighlightStates();
+
+      // Re-highlight active card in list
+      document.querySelectorAll("[data-ip-card]").forEach((card) => {
+        const isThis = card.getAttribute("data-ip-card") === id;
+        card.classList.toggle("bg-eucalyptus-50/90", isThis);
+        card.classList.toggle("border-eucalyptus-700", isThis);
+        card.classList.toggle("ring-2", isThis);
+        card.classList.toggle("ring-eucalyptus-700/20", isThis);
+        card.classList.toggle("bg-white", !isThis);
+      });
+
+      if (scrollCardIntoView) {
+        const cardEl = document.getElementById(`card-${id}`);
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      }
+
+      // Populate Detail Drawer
+      const styles = getReadinessStyles(item.readinessGroup);
+      document.getElementById("detail-code").textContent = item.id;
+      const readinessBadge = document.getElementById("detail-readiness-badge");
+      readinessBadge.textContent = item.readiness;
+      readinessBadge.className = `px-2.5 py-0.5 rounded-lg text-xs font-bold ${styles.drawerBadge}`;
+
+      const scopeBadge = document.getElementById("detail-scope-badge");
+      if (scopeBadge) {
+        scopeBadge.textContent = item.scopeCategory === "mapped" ? "Mapped" : "State-wide";
+      }
+
+      document.getElementById("detail-title").textContent = item.title;
+
+      // Show or hide "Locate on Map" button (works for both Mapped & State-wide callout pins)
+      const locateBtn = document.getElementById("zoom-to-ip-btn");
+      if ((item.scopeCategory === "mapped" && item.coords) || (item.scopeCategory === "statewide" && primaryMarkerById[item.id])) {
+        locateBtn.classList.remove("hidden");
+        locateBtn.onclick = () => {
+          switchMobileTab("map");
+          if (item.scopeCategory === "mapped" && item.coords) {
+            map.flyTo(item.coords, item.coversState ? 7 : 9, { duration: 1.1 });
+          } else if (primaryMarkerById[item.id]) {
+            const targetLatLng = primaryMarkerById[item.id].getLatLng();
+            map.flyTo([targetLatLng.lat, targetLatLng.lng - 0.65], 8, { duration: 1.0 });
+          }
+          if (primaryMarkerById[item.id]) {
+            primaryMarkerById[item.id].openTooltip();
+          }
+        };
+      } else {
+        locateBtn.classList.add("hidden");
+      }
+
+      // Build Sub-locations HTML if applicable (e.g., IP-09 priority catchments inside bounding polygon)
+      const subLocationsHtml = item.subLocations && item.subLocations.length
+        ? `
+          <div class="bg-eucalyptus-50 border border-eucalyptus-200 rounded-2xl p-4">
+            <h4 class="text-xs font-display font-bold uppercase tracking-wider text-eucalyptus-900 mb-2">Focus Catchments Within Bounding Area</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${item.subLocations.map((sub) => `
+                <button
+                  type="button"
+                  onclick="flyToSubLocation(${sub.coords[0]}, ${sub.coords[1]})"
+                  class="px-2.5 py-1 rounded-lg bg-white hover:bg-eucalyptus-800 hover:text-white text-eucalyptus-900 border border-eucalyptus-200 text-xs font-medium transition shadow-2xs"
+                >
+                  📍 ${sub.name}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `
+        : "";
+
+      document.getElementById("detail-content").innerHTML = `
+        <!-- Metadata Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-white border border-parchment-200 rounded-2xl p-3.5">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Initiative Type</span>
+            <span class="text-sm font-semibold text-stone-800">${item.type}</span>
+          </div>
+          <div class="bg-white border border-parchment-200 rounded-2xl p-3.5">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Phase 1 Section</span>
+            <span class="text-sm font-semibold text-stone-800">${item.category}</span>
+          </div>
+          <div class="sm:col-span-2 bg-white border border-parchment-200 rounded-2xl p-3.5">
+            <span class="block text-[11px] font-semibold uppercase tracking-wider text-stone-400 mb-1">Where / Geographic Scope</span>
+            <span class="text-sm font-semibold text-stone-800">${item.where}</span>
+          </div>
+        </div>
+
+        ${subLocationsHtml}
+
+        <!-- Themes -->
+        <div>
+          <h4 class="text-xs font-display font-bold uppercase tracking-wider text-stone-500 mb-2">Strategic Themes</h4>
+          <div class="flex flex-wrap gap-1.5">
+            ${item.themes.map((t) => `
+              <span class="px-3 py-1 rounded-xl text-xs font-semibold bg-eucalyptus-100 text-eucalyptus-950 border border-eucalyptus-200">
+                ${t}
+              </span>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- What -->
+        <div class="bg-white border border-parchment-200 rounded-2xl p-4 sm:p-5 space-y-2 shadow-2xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-eucalyptus-700"></span>
+            <h4 class="font-display font-bold text-sm uppercase tracking-wider text-eucalyptus-950">What</h4>
+          </div>
+          <p class="text-sm text-stone-700 leading-relaxed">${item.what}</p>
+        </div>
+
+        <!-- Who is / could be involved -->
+        <div class="bg-white border border-parchment-200 rounded-2xl p-4 sm:p-5 space-y-2 shadow-2xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <h4 class="font-display font-bold text-sm uppercase tracking-wider text-eucalyptus-950">Who is / could be involved</h4>
+          </div>
+          <p class="text-sm text-stone-700 leading-relaxed">${item.who}</p>
+        </div>
+
+        <!-- What happens next -->
+        <div class="bg-eucalyptus-50/80 border border-eucalyptus-200 rounded-2xl p-4 sm:p-5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+            <h4 class="font-display font-bold text-sm uppercase tracking-wider text-eucalyptus-950">What happens next</h4>
+          </div>
+          <p class="text-sm text-stone-800 leading-relaxed">${item.nextSteps}</p>
+        </div>
+      `;
+
+      // Configure Previous / Next buttons based on filtered list (or full list)
+      const activePool = getFilteredInitiatives();
+      const pool = activePool.some((i) => i.id === id) ? activePool : INITIATIVES;
+      const idx = pool.findIndex((i) => i.id === id);
+
+      const prevBtn = document.getElementById("prev-ip-btn");
+      const nextBtn = document.getElementById("next-ip-btn");
+
+      prevBtn.disabled = idx <= 0;
+      prevBtn.classList.toggle("opacity-40", idx <= 0);
+      prevBtn.onclick = () => {
+        if (idx > 0) openDetailDrawer(pool[idx - 1].id, true);
+      };
+
+      nextBtn.disabled = idx >= pool.length - 1;
+      nextBtn.classList.toggle("opacity-40", idx >= pool.length - 1);
+      nextBtn.onclick = () => {
+        if (idx < pool.length - 1) openDetailDrawer(pool[idx + 1].id, true);
+      };
+
+      // Open drawer & backdrop
+      document.getElementById("detail-backdrop").classList.remove("hidden");
+      document.getElementById("detail-drawer").classList.remove("translate-x-full");
+    }
+
+    function closeDetailDrawer() {
+      document.getElementById("detail-backdrop").classList.add("hidden");
+      document.getElementById("detail-drawer").classList.add("translate-x-full");
+      state.selectedId = null;
+      syncMarkerHighlightStates();
+    }
+
+    function flyToSubLocation(lat, lng) {
+      switchMobileTab("map");
+      map.flyTo([lat, lng], 10, { duration: 1.0 });
+    }
+
+    /**
+     * Master Refresh Function when any Filter Changes
+     */
+    function refreshUI() {
+      const filtered = getFilteredInitiatives();
+      renderLists(filtered);
+      renderMapLayers(filtered);
+
+      // Show/Hide Reset Filters link
+      const hasActiveFilters =
+        state.search.trim() !== "" ||
+        state.scope !== "all" ||
+        state.readiness !== "all" ||
+        state.theme !== "all";
+      document.getElementById("reset-filters-btn").classList.toggle("hidden", !hasActiveFilters);
+    }
+
+    function resetAllFilters() {
+      state.search = "";
+      state.scope = "all";
+      state.readiness = "all";
+      state.theme = "all";
+
+      const mapSearch = document.getElementById("map-search-input");
+      const sidebarSearch = document.getElementById("sidebar-search-input");
+      if (mapSearch) mapSearch.value = "";
+      if (sidebarSearch) sidebarSearch.value = "";
+      document.getElementById("map-clear-search-btn")?.classList.add("hidden");
+      document.getElementById("sidebar-clear-search-btn")?.classList.add("hidden");
+
+      // Reset Scope buttons
+      document.querySelectorAll(".scope-btn").forEach((btn) => {
+        const active = btn.dataset.scope === "all";
+        btn.classList.toggle("bg-eucalyptus-900", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("shadow-2xs", active);
+        btn.classList.toggle("text-stone-600", !active);
+      });
+
+      // Reset Readiness buttons
+      document.querySelectorAll(".readiness-btn").forEach((btn) => {
+        const active = btn.dataset.readiness === "all";
+        if (active) {
+          btn.classList.add("bg-stone-800", "text-white");
+        } else {
+          btn.classList.remove("bg-stone-800", "text-white", "ring-2", "ring-offset-1", "ring-stone-700");
+        }
+      });
+
+      // Reset Theme buttons
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        const active = btn.dataset.theme === "all";
+        btn.classList.toggle("bg-eucalyptus-800", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("bg-parchment-100", !active);
+        btn.classList.toggle("text-stone-700", !active);
+      });
+
+      refreshUI();
+    }
+
+    /**
+     * Mobile Tab Switcher (Map vs List)
+     */
+    function switchMobileTab(tab) {
+      state.mobileTab = tab;
+
+      const mapPanel = document.getElementById("map-panel");
+      const listBtn = document.getElementById("mobile-tab-list");
+      const mapBtn = document.getElementById("mobile-tab-map");
+
+      if (tab === "map") {
+        mapPanel?.classList.remove("hidden");
+        mapBtn.classList.add("bg-eucalyptus-700", "text-white");
+        mapBtn.classList.remove("text-parchment-200");
+        listBtn.classList.remove("bg-eucalyptus-700", "text-white");
+        listBtn.classList.add("text-parchment-200");
+      } else {
+        // Only stack/hide the map where the two panes alternate (below lg); on desktop they sit side by side.
+        if (window.innerWidth < 1024) mapPanel?.classList.add("hidden");
+        listBtn.classList.add("bg-eucalyptus-700", "text-white");
+        listBtn.classList.remove("text-parchment-200");
+        mapBtn.classList.remove("bg-eucalyptus-700", "text-white");
+        mapBtn.classList.add("text-parchment-200");
+      }
+
+      syncSidebar();
+    }
+
+    /**
+     * Sidebar Directory Visibility (collapsed by default).
+     * Desktop (lg+): state.sidebarOpen decides. Mobile (<lg): the Map/List tab switcher decides,
+     * so a desktop collapse never fights the mobile tabs.
+     */
+    function syncSidebar() {
+      const sidebar = document.getElementById("sidebar-panel");
+      if (!sidebar) return;
+
+      const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
+      const open = isDesktop ? Boolean(state.sidebarOpen) : state.mobileTab === "list";
+
+      sidebar.classList.toggle("hidden", !open);
+      sidebar.classList.toggle("flex", open);
+
+      // Both panes share the row on desktop, so the canvas must never stay hidden
+      // (e.g. after resizing up while the mobile "List" tab was active).
+      if (isDesktop) document.getElementById("map-panel")?.classList.remove("hidden");
+
+      const toggleBtn = document.getElementById("toggle-sidebar-btn");
+      if (toggleBtn) {
+        const desktopOpen = Boolean(state.sidebarOpen);
+        toggleBtn.setAttribute("aria-expanded", String(desktopOpen));
+        toggleBtn.classList.toggle("bg-eucalyptus-700", desktopOpen);
+        toggleBtn.classList.toggle("text-white", desktopOpen);
+        document.getElementById("sidebar-toggle-icon")?.classList.toggle("rotate-180", desktopOpen);
+        const label = document.getElementById("sidebar-toggle-label");
+        if (label) label.textContent = desktopOpen ? "Hide Directory" : "Show Directory";
+      }
+
+      // Leaflet has to re-measure once the flex layout has settled.
+      if (map) setTimeout(() => map.invalidateSize(), 60);
+    }
+
+    /**
+     * Sync the State-Wide Drawer DOM with state.statewideOpen (expanded by default).
+     * Single source of truth so markup and state can never drift out of sync.
+     */
+    function syncStatewideDrawer() {
+      const open = Boolean(state.statewideOpen);
+      const btn = document.getElementById("toggle-statewide-drawer");
+      const body = document.getElementById("statewide-drawer-body");
+      const label = document.getElementById("statewide-drawer-label");
+      const chevron = document.getElementById("statewide-chevron");
+
+      body?.classList.toggle("hidden", !open);
+      if (body) body.setAttribute("aria-hidden", String(!open));
+      if (label) label.textContent = open ? "Hide" : "Show";
+      chevron?.classList.toggle("rotate-180", open);
+      if (btn) btn.setAttribute("aria-expanded", String(open));
+    }
+
+    /**
+     * Bind All Interactive Event Listeners
+     */
+    function bindEvents() {
+      // Synchronized Search Inputs (Map Filter Bar + Sidebar Directory)
+      const mapSearchInput = document.getElementById("map-search-input");
+      const mapClearBtn = document.getElementById("map-clear-search-btn");
+      const sidebarSearchInput = document.getElementById("sidebar-search-input");
+      const sidebarClearBtn = document.getElementById("sidebar-clear-search-btn");
+
+      function syncSearchValue(val) {
+        state.search = val;
+        if (mapSearchInput && mapSearchInput.value !== val) mapSearchInput.value = val;
+        if (sidebarSearchInput && sidebarSearchInput.value !== val) sidebarSearchInput.value = val;
+        const hasText = val.length > 0;
+        mapClearBtn?.classList.toggle("hidden", !hasText);
+        sidebarClearBtn?.classList.toggle("hidden", !hasText);
+        refreshUI();
+      }
+
+      mapSearchInput?.addEventListener("input", (e) => syncSearchValue(e.target.value));
+      sidebarSearchInput?.addEventListener("input", (e) => syncSearchValue(e.target.value));
+
+      mapClearBtn?.addEventListener("click", () => {
+        syncSearchValue("");
+        mapSearchInput?.focus();
+      });
+
+      sidebarClearBtn?.addEventListener("click", () => {
+        syncSearchValue("");
+        sidebarSearchInput?.focus();
+      });
+
+      // Toggle Themes row inside Map Filter Bar
+      const toggleThemesBtn = document.getElementById("toggle-map-themes-btn");
+      const mapThemeRow = document.getElementById("map-theme-row");
+      const mapThemesChevron = document.getElementById("map-themes-chevron");
+      toggleThemesBtn?.addEventListener("click", () => {
+        const isHidden = mapThemeRow.classList.toggle("hidden");
+        toggleThemesBtn.setAttribute("aria-expanded", String(!isHidden));
+        mapThemesChevron?.classList.toggle("rotate-180", !isHidden);
+      });
+
+      // Scope buttons
+      document.querySelectorAll(".scope-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.scope = btn.dataset.scope;
+          document.querySelectorAll(".scope-btn").forEach((b) => {
+            const isAct = b === btn;
+            b.classList.toggle("bg-eucalyptus-900", isAct);
+            b.classList.toggle("text-white", isAct);
+            b.classList.toggle("shadow-2xs", isAct);
+            b.classList.toggle("text-stone-600", !isAct);
+          });
+          refreshUI();
+        });
+      });
+
+      // Readiness buttons
+      document.querySelectorAll(".readiness-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.readiness = btn.dataset.readiness;
+          document.querySelectorAll(".readiness-btn").forEach((b) => {
+            const isAct = b === btn;
+            if (b.dataset.readiness === "all") {
+              b.classList.toggle("bg-stone-800", isAct);
+              b.classList.toggle("text-white", isAct);
+              b.classList.toggle("bg-parchment-100", !isAct);
+              b.classList.toggle("text-stone-700", !isAct);
+            } else {
+              b.classList.toggle("ring-2", isAct);
+              b.classList.toggle("ring-offset-1", isAct);
+              b.classList.toggle("ring-stone-700", isAct);
+            }
+          });
+          refreshUI();
+        });
+      });
+
+      // Theme buttons
+      document.querySelectorAll(".theme-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.theme = btn.dataset.theme;
+          document.querySelectorAll(".theme-btn").forEach((b) => {
+            const isAct = b === btn;
+            b.classList.toggle("bg-eucalyptus-800", isAct);
+            b.classList.toggle("text-white", isAct);
+            b.classList.toggle("bg-parchment-100", !isAct);
+            b.classList.toggle("text-stone-700", !isAct);
+          });
+          refreshUI();
+        });
+      });
+
+      // Reset filters button
+      document.getElementById("reset-filters-btn").addEventListener("click", resetAllFilters);
+
+      // Region Quick-Zoom Toolbar
+      document.querySelectorAll(".region-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const regionKey = btn.dataset.region;
+          state.region = regionKey;
+
+          document.querySelectorAll(".region-btn").forEach((b) => {
+            const isAct = b === btn;
+            b.classList.toggle("bg-eucalyptus-900", isAct);
+            b.classList.toggle("text-white", isAct);
+            b.classList.toggle("shadow-sm", isAct);
+            b.classList.toggle("text-stone-700", !isAct);
+          });
+
+          const target = REGIONS[regionKey];
+          if (target.bounds) {
+            map.flyToBounds(target.bounds, { padding: [40, 40], duration: 1.0 });
+          } else {
+            map.flyTo(target.center, target.zoom, { duration: 1.0 });
+          }
+        });
+      });
+
+      // Statewide Floating Drawer Toggle (renders expanded on load, see syncStatewideDrawer)
+      document.getElementById("toggle-statewide-drawer")?.addEventListener("click", () => {
+        state.statewideOpen = !state.statewideOpen;
+        syncStatewideDrawer();
+      });
+
+      // Toggle Statewide Callout Pins on Map Canvas
+      document.getElementById("toggle-statewide-pins-checkbox")?.addEventListener("change", (e) => {
+        state.showStatewidePinsOnMap = e.target.checked;
+        refreshUI();
+      });
+
+      // Detail Drawer Close Controls
+      document.getElementById("close-detail-btn").addEventListener("click", closeDetailDrawer);
+      document.getElementById("detail-backdrop").addEventListener("click", closeDetailDrawer);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeDetailDrawer();
+      });
+
+      // Mobile View Switchers
+      document.getElementById("mobile-tab-list").addEventListener("click", () => switchMobileTab("list"));
+      document.getElementById("mobile-tab-map").addEventListener("click", () => switchMobileTab("map"));
+
+      // Desktop Sidebar Directory Collapse / Expand
+      document.getElementById("toggle-sidebar-btn")?.addEventListener("click", () => {
+        state.sidebarOpen = !state.sidebarOpen;
+        syncSidebar();
+      });
+      document.getElementById("collapse-sidebar-btn")?.addEventListener("click", () => {
+        state.sidebarOpen = false;
+        syncSidebar();
+      });
+
+      // Re-derive pane visibility + Leaflet size on resize / breakpoint crossings
+      window.addEventListener("resize", () => {
+        syncSidebar();
+        if (map) map.invalidateSize();
+      });
+    }
+
+    // Boot Application on Window Load
+    window.addEventListener("DOMContentLoaded", () => {
+      initMap();
+      bindEvents();
+      syncStatewideDrawer();
+      syncSidebar();
+      refreshUI();
+    });
+  </script>
+</body>
+</html>
