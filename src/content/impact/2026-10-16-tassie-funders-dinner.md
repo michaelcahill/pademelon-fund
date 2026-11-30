@@ -2,7 +2,7 @@
 title: Tassie Funders' Dinner
 pubDate: 2026-10-09
 description: A summary of Pademelon Fund's annual Tassie Funders' Dinner
-image: ../assets/images/PXL_20261009_084520766.NIGHT-1.jpg
+image: /images/PXL_20261009_084520766.NIGHT-1.jpg
 imageAlt: Tassie funders meet on the Pademelon deck
 layout: page
 ---
