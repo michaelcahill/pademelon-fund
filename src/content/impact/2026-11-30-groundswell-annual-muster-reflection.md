@@ -2,7 +2,7 @@
 title: Groundswell Annual Muster Reflection
 pubDate: 2026-11-06
 description: Lachlan's Groundswell Annual Muster Reflection
-image: ../assets/images/Groundswell2026/image3.png
+image: /images/Groundswell2026/image3.png
 ---
 On 4th and 5th of November, I (Lachlan) represented the Pademelon Fund at Groundswell’s Annual Major Giving Circle Muster - this year hosted at Fairmont Resort in the Blue Mountains. Groundswell is a climate advocacy group that enables funders and philanthrocrats alike to build connections and pool resources to fund organisations tackling the climate crisis. Having narrowed the potential grantees over several rounds throughout 2026 to just 19, the two-day muster would provide members and advisors a chance to meet, share their stories and think strategically about which initiatives were best placed to effect real change.
 
