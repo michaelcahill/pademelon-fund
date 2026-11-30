@@ -9,10 +9,10 @@ layout: page
 # (src/assets/images/people/<slug>.jpg), so a new person is just a new markdown file.
 cards: people
 ---
-<!-- cards -->
-
 As passionate philanthropists, Rachel and Michael are dedicated to protecting
 the natural environment and supporting the environmental, economic, and social
 wellbeing of current and future generations.
 
 *Learn more about Rachel and Michael:* [https://www.natureimpactcollective.org.au/member-profile-rachel-honnery-and-michael-cahill-of-pademelon-fund/](https://www.natureimpactcollective.org.au/member-profile-rachel-honnery-and-michael-cahill-of-pademelon-fund/)
+
+<!-- cards -->
