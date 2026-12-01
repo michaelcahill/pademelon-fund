@@ -28,7 +28,7 @@ On day 2, we woke up bright and early for a bushwalk to Gladstone Lookout. We ma
 
 Each group deliberated for a while, especially the ‘community power &amp; just transition’ group, who had an extra two organisations to consider for single and multi-year funding. Eventually, we made up our minds and presented our recommendations to the group as a whole. After a little bargaining and shuffling of funding allocations between the groups, as well as some additional pledges by members, we ended up with a final list that all were happy with. We ended the muster on a high, sharing final nibbles together in Fairmont’s wacky 80s/hospital-themed bar, reflecting on the process and celebrating the decisions we had made as a collective.
 
-![](/images/Groundswell2026/image3.png)
+![](/images/Groundswell2026/image4.png)
 
 I want to thank Arielle, Stephen, Thanh and all the Groundswell staff and MGC advisors for organising such a wonderful program and providing their valuable knowledge. I hope next year’s muster in Melbourne goes just as well, if not even better!
 
